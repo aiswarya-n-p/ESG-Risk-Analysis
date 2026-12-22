@@ -1,0 +1,190 @@
+table ESG_Performance
+	lineageTag: 5a273d06-d044-4e3a-9c62-839143509a97
+
+	column Sector
+		dataType: string
+		lineageTag: 04650b2a-0262-4497-8bc0-1051a73fb3de
+		summarizeBy: none
+		sourceColumn: Sector
+
+		annotation SummarizationSetBy = Automatic
+
+	column Industry
+		dataType: string
+		lineageTag: 2900f332-9fc3-4e1d-9fda-add063a68bc6
+		summarizeBy: none
+		sourceColumn: Industry
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Full Time Employees'
+		dataType: int64
+		formatString: 0
+		lineageTag: a2c75fbd-9689-444f-9a77-5f4e8d668538
+		summarizeBy: sum
+		sourceColumn: Full Time Employees
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation __PBI_SemanticLinks = [{"LinkTarget":{"TableName":"ESG_Performance","TableItemName":"Full Time Employees (bins)","ObjectType":4},"LinkType":"UsedInGroup"}]
+
+	column 'Total ESG Risk score'
+		dataType: double
+		lineageTag: 6c08d4a7-06c3-42dc-8c62-25d344491690
+		summarizeBy: sum
+		sourceColumn: Total ESG Risk score
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Environment Risk Score'
+		dataType: double
+		lineageTag: aa5bdeb2-243b-4d6e-adba-79bef49929fa
+		summarizeBy: sum
+		sourceColumn: Environment Risk Score
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Governance Risk Score'
+		dataType: double
+		lineageTag: 9f48a6a5-4974-4406-b2f2-20bf78afc41e
+		summarizeBy: sum
+		sourceColumn: Governance Risk Score
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Social Risk Score'
+		dataType: double
+		lineageTag: c6061e08-60fb-45c5-87ab-a41309feb65c
+		summarizeBy: sum
+		sourceColumn: Social Risk Score
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	column 'Controversy Level'
+		dataType: string
+		lineageTag: abb7bf6d-e21a-4a38-a8a2-976d566180fb
+		summarizeBy: none
+		sourceColumn: Controversy Level
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Controversy Score'
+		dataType: int64
+		formatString: 0
+		lineageTag: 00311ed1-c834-4bd6-a07e-a6534bb3556f
+		summarizeBy: sum
+		sourceColumn: Controversy Score
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'ESG Risk Percentile'
+		dataType: string
+		lineageTag: 9d893086-10e0-4147-8989-2305ebef4302
+		summarizeBy: none
+		sourceColumn: ESG Risk Percentile
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'ESG Risk Level'
+		dataType: string
+		lineageTag: 8e68799b-44ba-49f3-a0a2-3b2df0e8468e
+		summarizeBy: none
+		sourceColumn: ESG Risk Level
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'ESG Risk Category' =
+			
+			SWITCH(
+			    TRUE(),
+			     ESG_Performance[Total ESG Risk score]<=10,"Negligible",
+			     ESG_Performance[Total ESG Risk score]<=20,"Low",
+			     ESG_Performance[Total ESG Risk score]<=30,"Medium",
+			     ESG_Performance[Total ESG Risk score]<=40,"High",
+			     ESG_Performance[Total ESG Risk score]>40,"Severe",
+			     "Unknown")
+		lineageTag: 7722f128-b58c-41c2-ab79-32e3c9677836
+		summarizeBy: none
+
+		annotation SummarizationSetBy = Automatic
+
+	column Index
+		dataType: int64
+		formatString: 0
+		lineageTag: e6e8ade2-8533-42e3-80bb-6b1070f63323
+		summarizeBy: sum
+		sourceColumn: Index
+
+		annotation SummarizationSetBy = Automatic
+
+	column 'Full Time Employees (bins)' =
+			VAR __Count = 30
+			
+			VAR __Min = MIN('ESG_Performance'[Full Time Employees])
+			
+			VAR __Max = MAX('ESG_Performance'[Full Time Employees])
+			
+			VAR __Difference = (__Max - __Min)
+			
+			VAR __Size = IF(__Difference > 0, __Difference / __Count, 1)
+			
+			VAR __BinNumber = INT(('ESG_Performance'[Full Time Employees] - __Min) / __Size)
+			
+			RETURN
+				IF(
+					ISBLANK('ESG_Performance'[Full Time Employees]),
+					BLANK(),
+					__Min + (MIN(__BinNumber, __Count - 1) * __Size)
+				)
+		lineageTag: c846b04b-1df0-46c2-bd31-9ad1320873eb
+		summarizeBy: none
+
+		extendedProperty GroupingMetadata =
+				{
+				  "version": 0,
+				  "groupedColumns": [
+				    {
+				      "Column": {
+				        "Expression": {
+				          "SourceRef": {
+				            "Entity": "ESG_Performance"
+				          }
+				        },
+				        "Property": "Full Time Employees"
+				      }
+				    }
+				  ]
+				}
+
+		annotation GroupingDesignState = {"Version":0,"Sources":[{"Name":"e","Entity":"ESG_Performance"}],"GroupedColumns":[{"Column":{"Expression":{"SourceRef":{"Source":"e"}},"Property":"Full Time Employees"}}],"BinItem":{"Expression":{"Member":{"Expression":{"Discretize":{"Expression":{"Column":{"Expression":{"SourceRef":{"Source":"e"}},"Property":"Full Time Employees"}},"Count":30}},"Member":"Min"}}}}
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	partition ESG_Performance = m
+		mode: import
+		source =
+				let
+				    Source = Excel.Workbook(File.Contents("C:\Users\aiswa\Downloads\SP500_ESG_cleaned.xlsx"), null, true),
+				    ESG_Risk_Analysis_Dataset_Sheet = Source{[Item="ESG_Risk_Analysis_Dataset",Kind="Sheet"]}[Data],
+				    #"Promoted Headers" = Table.PromoteHeaders(ESG_Risk_Analysis_Dataset_Sheet, [PromoteAllScalars=true]),
+				    #"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers",{{"Sector", type text}, {"Industry", type text}, {"Full Time Employees", Int64.Type}, {"Total ESG Risk score", type number}, {"Environment Risk Score", type number}, {"Governance Risk Score", type number}, {"Social Risk Score", type number}, {"Controversy Level", type text}, {"Controversy Score", Int64.Type}, {"ESG Risk Percentile", type text}, {"ESG Risk Level", type text}}),
+				    #"Sorted Rows" = Table.Sort(#"Changed Type",{{"Total ESG Risk score", Order.Descending}}),
+				    #"Added Index" = Table.AddIndexColumn(#"Sorted Rows", "Index", 1, 1, Int64.Type),
+				    #"Reordered Columns" = Table.ReorderColumns(#"Added Index",{"Index", "Sector", "Industry", "Full Time Employees", "Total ESG Risk score", "Environment Risk Score", "Governance Risk Score", "Social Risk Score", "Controversy Level", "Controversy Score", "ESG Risk Percentile", "ESG Risk Level"})
+				in
+				    #"Reordered Columns"
+
+	annotation PBI_ResultType = Table
+
+	annotation PBI_NavigationStepName = Navigation
+
